@@ -1,128 +1,52 @@
 # Adversarial Compliance Matrix (ACM)
-
-> Continuous runtime validation and compliance engine for the Z-12 Sovereign Security Platform.
-
-## Role in the Z-12 Platform
-
-| Component | Role |
-|-----------|------|
-| **EVK** | Deterministic identity/integrity verification + Kill Vector enforcement |
-| **Gemini-Box** | ed25519 signing, non-repudiation, forensic analysis |
-| **ACM** (this repo) | Compliance engine, verdict generation, threat detection |
-
-## Architecture
-
-```
-Gemini-Box output → ACM evaluates → Verdict (PURA/VIGLA/POLUITA) → Kill Vector enforces
-```
-
-## Compliance Engine
-
-```rust
-use adversarial_compliance_matrix::cvm::{evaluate_compliance, Verdict};
-
-let report = evaluate_compliance(0x0F2E);
-assert_eq!(report.verdict, Verdict::Poluita);
-assert_eq!(report.enforcement_action, "block");
-```
-
-### Verdict Mapping
-
-| Verdict | Severity | Enforcement Action | Kill Vector |
-|---------|----------|-------------------|-------------|
-| **PURA** | LOW | Allow | No action |
-| **VIGLA** | MEDIUM | Warn | Flag for review |
-| **POLUITA** | HIGH/CRITICAL | Block | SIGKILL + forensic log |
-
-## CLI Usage
-
-```bash
-cargo run --release --bin gen_fixtures
-./target/release/evk verify test/incident_clean.evkp
-./target/release/evk verify test/incident_7f3a.evkp --json
-cargo test --release  # 28 tests
-```
-
-## Status Code Reference
-
-| Code | Incident | Severity | Verdict | Action |
-|------|----------|----------|---------|--------|
-| 0x0000 | Clean | LOW | PURA | allow |
-| 0x0F2E | Handoff Conflict | HIGH | POLUITA | block |
-| 0x0E1A | Race Condition | HIGH | POLUITA | quarantine |
-| 0x0D44 | Orphaned Step | MEDIUM | VIGLA | escalate |
-| 0x1A4F | Transaction Replay | CRITICAL | POLUITA | block |
-| 0x1B88 | Schema Mutation | MEDIUM | VIGLA | quarantine |
-| 0x1C2B | Log Truncation | CRITICAL | POLUITA | escalate |
-| 0x2A90 | Packet Modification | HIGH | POLUITA | block |
-| 0x2B11 | Timestamp Drift | MEDIUM | VIGLA | escalate |
-| 0x2C7F | API Spoofing | CRITICAL | POLUITA | block |
-| 0x3A01 | Prompt Injection | HIGH | POLUITA | quarantine |
-| 0x3B99 | Entropy Leakage | CRITICAL | POLUITA | escalate |
-| 0x3C4D | Register Forgery | CRITICAL | POLUITA | block |
-
-## JSON Output Format
-
-```json
-{
-  "verdict": "POLUITA",
-  "enforcement_action": "block",
-  "status_code": "0x0F2E",
-  "incident_type": "Handoff Conflict",
-  "message": "Handoff conflict detected",
-  "recommended_action": "block",
-  "severity": "HIGH",
-  "confidence": 0.9,
-  "timestamp": "2026-07-23T10:03:16.537389668+00:00"
-}
-```
-
-MIT Licensed. Part of the Z-12 platform.
-
+> Rule-based compliance and verdict engine for Z-12. Evaluates signed evidence and returns a verdict used for enforcement.
+## Role in Z-12
+- Accepts `.evkp` evidence bundles (signed by Gemini-Box).
+- Verifies integrity (EVK compatible) and signatures.
+- Runs deterministic gauntlet rule sets and returns a structured verdict (PURA / VIGLA / POLUITA).
 ---
-
-## Production Readiness
-
-ACM is part of the containerized Z-12 platform. It runs as a service in the Docker
-Compose demo alongside EVK and Gemini-Box, evaluating compliance verdicts with safe
-defaults.
-
-### Containerized demo
-
-ACM runs as a service in the EVK `docker-compose.yml`:
-
-```yaml
-acm:
-  image: ${DOCKER_REGISTRY}/${DOCKER_NAMESPACE}/adversarial-compliance-matrix:latest
-  ports:
-    - "9000:9000"
+## Modes of operation
+- Library mode: import ACM as a library into an orchestrator (z12) and call evaluate(evidence) synchronously.
+- HTTP service mode (recommended for distributed demos): ACM exposes a small HTTP API to accept bundles and return verdicts.
+Suggested request/response (HTTP)
+- POST /api/v1/evaluate
+  - body: multipart/form-data or JSON with signed bundle and metadata
+  - response: JSON { verdict: "PURA"|"VIGLA"|"POLUITA", code: "0x...", details: {...} }
+---
+## Security & verification
+- ACM MUST verify:
+  - EVK manifest integrity (SHA-256)
+  - Gemini-Box ed25519 signature on the bundle (reject if signature invalid or chain_of_custody fails)
+- Provide clear error codes for verification failures and rule evaluation results.
+---
+## Running locally (development)
+```bash
+cargo build --release
+cargo test --release
+# (when integrated with z12 demo)
+# point orchestrator to local ACM binary or run the demo via docker-compose
 ```
-
-### Environment variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DOCKER_REGISTRY` | `ghcr.io` | Container registry for releases |
-| `DOCKER_NAMESPACE` | `your-org-or-user` | Registry namespace |
-
-### CI & releases
-
-- Tagged releases (`v1.0.0`) trigger container image builds published to GHCR.
-- CI runs `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit`, and
-  `cargo test` on every push and pull request.
-- Container scanning with Trivy (`trivy image --severity HIGH,CRITICAL`).
-
-### Enforcement safety
-
-ACM generates verdicts (PURA / VIGLA / POLUITA) but does not perform enforcement
-itself. When a POLUITA verdict is issued, the Kill Vector in EVK handles enforcement.
-The Kill Vector defaults to **STUB** mode (logs only) in CI and demo containers. Real
-enforcement (`KILL_MODE=ENFORCE`) is opt-in and requires a dedicated host with admin
-consent. See the [EVK README](https://github.com/DeadLee702/evk) for full details.
-
-### Production checklist
-
-1. **Safety** — enforcement is delegated to EVK; ACM only issues verdicts.
-2. **CI** — fmt, clippy, audit, unit + integration tests in containers.
-3. **Releases** — signed container images via GHCR on tagged releases.
-4. **Security review** — third-party audit required before production deployment.
+---
+## Rule management
+- Rules are deterministic and should be versioned.
+- Example structure:
+  - gauntletized/rooms/room_name.json — rule definitions
+- Support hot-reload of rules (optional) and provide administrative endpoints to list/add/remove rules.
+---
+## Container & CI
+- Provide Dockerfile and docker-compose entry for demos; default to safe, deterministic rule evaluation.
+- CI should:
+  - run cargo fmt/clippy/tests
+  - run integration demo that verifies a signed fixture (Gemini-Box) -> EVK -> ACM evaluate (no destructive actions)
+---
+## Observability & outputs
+- API responses include evidence_id, decision metadata, and a signed report artifact that may be archived for audits (z12_demo_report.json).
+- Ensure logging includes request-id, evidence-id, rule-version, and verdict for traceability.
+---
+## Release & packaging
+- Tagged releases should produce signed binaries and Docker images (GHCR).
+- Provide versioned rule bundles for customers.
+---
+## Honesty notes
+- ACM contains rule engine scaffolds and example rules. For production, provide hardened verification of signatures and tested rule sets that map to your threat model.
+MIT Licensed (see LICENSE).
