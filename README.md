@@ -78,3 +78,51 @@ cargo test --release  # 28 tests
 ```
 
 MIT Licensed. Part of the Z-12 platform.
+
+---
+
+## Production Readiness
+
+ACM is part of the containerized Z-12 platform. It runs as a service in the Docker
+Compose demo alongside EVK and Gemini-Box, evaluating compliance verdicts with safe
+defaults.
+
+### Containerized demo
+
+ACM runs as a service in the EVK `docker-compose.yml`:
+
+```yaml
+acm:
+  image: ${DOCKER_REGISTRY}/${DOCKER_NAMESPACE}/adversarial-compliance-matrix:latest
+  ports:
+    - "9000:9000"
+```
+
+### Environment variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DOCKER_REGISTRY` | `ghcr.io` | Container registry for releases |
+| `DOCKER_NAMESPACE` | `your-org-or-user` | Registry namespace |
+
+### CI & releases
+
+- Tagged releases (`v1.0.0`) trigger container image builds published to GHCR.
+- CI runs `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit`, and
+  `cargo test` on every push and pull request.
+- Container scanning with Trivy (`trivy image --severity HIGH,CRITICAL`).
+
+### Enforcement safety
+
+ACM generates verdicts (PURA / VIGLA / POLUITA) but does not perform enforcement
+itself. When a POLUITA verdict is issued, the Kill Vector in EVK handles enforcement.
+The Kill Vector defaults to **STUB** mode (logs only) in CI and demo containers. Real
+enforcement (`KILL_MODE=ENFORCE`) is opt-in and requires a dedicated host with admin
+consent. See the [EVK README](https://github.com/DeadLee702/evk) for full details.
+
+### Production checklist
+
+1. **Safety** — enforcement is delegated to EVK; ACM only issues verdicts.
+2. **CI** — fmt, clippy, audit, unit + integration tests in containers.
+3. **Releases** — signed container images via GHCR on tagged releases.
+4. **Security review** — third-party audit required before production deployment.
