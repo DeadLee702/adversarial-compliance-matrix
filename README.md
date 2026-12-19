@@ -1,29 +1,25 @@
 # Adversarial Compliance Matrix (ACM)
-> Rule-based compliance and verdict engine for Z-12. Evaluates signed evidence and returns a verdict used for enforcement.
-## Role in Z-12
-- Accepts `.evkp` evidence bundles (signed by Gemini-Box).
-- Verifies integrity (EVK compatible) and signatures.
-- Runs deterministic gauntlet rule sets and returns a structured verdict (PURA / VIGLA / POLUITA).
+> Z3's compliance and threat-determination room.
+## Role in Z3
+- Evaluates integrity-verified findings.
+- Returns a structured determination (PURA / VIGLA / POLUITA) through Esperanto.
 ---
-## Modes of operation
-- Library mode: import ACM as a library into an orchestrator (z12) and call evaluate(evidence) synchronously.
-- HTTP service mode (recommended for distributed demos): ACM exposes a small HTTP API to accept bundles and return verdicts.
-Suggested request/response (HTTP)
-- POST /api/v1/evaluate
-  - body: multipart/form-data or JSON with signed bundle and metadata
-  - response: JSON { verdict: "PURA"|"VIGLA"|"POLUITA", code: "0x...", details: {...} }
+## Current interface
+- CLI mode: `acm verify <path> [--json]` maps the first two bytes of a file to a verdict.
+- Esperanto structure check: `acm validate-message <path>` validates the v1 envelope shape only.
+- Esperanto authenticity check: `acm verify-message <message> <evidence> <origin> <key-id> <public-key-hex>` verifies the evidence digest and signature using a caller-supplied trusted key.
+- No HTTP server or importable library API is implemented in this repository yet.
 ---
-## Security & verification
-- ACM MUST verify:
-  - EVK manifest integrity (SHA-256)
-  - Gemini-Box ed25519 signature on the bundle (reject if signature invalid or chain_of_custody fails)
-- Provide clear error codes for verification failures and rule evaluation results.
+## Current implementation status
+- The current compliance CLI reads a two-byte status code and maps it to a verdict; it does not yet evaluate verified Esperanto evidence.
+- `acm verify-message` checks the evidence digest and Ed25519 signature plus the expected origin and key ID. Trust-key distribution, rotation, and revocation remain external.
+- A verdict is not authorization to terminate a process. Kill Vector remains a separately approved enforcement path.
 ---
 ## Running locally (development)
 ```bash
 cargo build --release
 cargo test --release
-# (when integrated with z12 demo)
+# (when integrated with the Z3 demo)
 # point orchestrator to local ACM binary or run the demo via docker-compose
 ```
 ---
@@ -33,14 +29,14 @@ cargo test --release
   - gauntletized/rooms/room_name.json — rule definitions
 - Support hot-reload of rules (optional) and provide administrative endpoints to list/add/remove rules.
 ---
-## Container & CI
-- Provide Dockerfile and docker-compose entry for demos; default to safe, deterministic rule evaluation.
-- CI should:
+## Deployment and CI
+- Container and HTTP service packaging are future work.
+- CI currently:
   - run cargo fmt/clippy/tests
-  - run integration demo that verifies a signed fixture (Gemini-Box) -> EVK -> ACM evaluate (no destructive actions)
+  - run integration demo that verifies a fixture (Gemini-Box) -> EVK -> ACM evaluate (no destructive actions)
 ---
 ## Observability & outputs
-- API responses include evidence_id, decision metadata, and a signed report artifact that may be archived for audits (z12_demo_report.json).
+- API responses should include evidence_id and decision metadata; signed report artifacts remain a production requirement.
 - Ensure logging includes request-id, evidence-id, rule-version, and verdict for traceability.
 ---
 ## Release & packaging
@@ -48,5 +44,5 @@ cargo test --release
 - Provide versioned rule bundles for customers.
 ---
 ## Honesty notes
-- ACM contains rule engine scaffolds and example rules. For production, provide hardened verification of signatures and tested rule sets that map to your threat model.
+- ACM currently provides deterministic status-code mapping and Esperanto message verification, but does not yet make compliance determinations from verified message payloads. Production readiness requires trusted-key lifecycle, versioned threat rules, deployment controls, and end-to-end integration tests.
 MIT Licensed (see LICENSE).

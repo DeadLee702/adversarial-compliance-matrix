@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:z3:esperanto:1",
+  "title": "Z3 Esperanto Message",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "version",
+    "message_id",
+    "event_id",
+    "origin",
+    "occurred_at",
+    "context",
+    "integrity",
+    "status",
+    "payload"
+  ],
+  "properties": {
+    "protocol": { "const": "Z3-Esperanto" },
+    "version": { "const": 1 },
+    "message_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "origin": {
+      "enum": ["EVK", "Gemini-Box", "ACM"]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence_id"],
+      "properties": {
+        "evidence_id": { "type": "string", "minLength": 1 },
+        "workload_id": { "type": ["string", "null"] }
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "digest", "signature"],
+      "properties": {
+        "algorithm": { "const": "SHA-256" },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "signature": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["algorithm", "key_id", "value"],
+          "properties": {
+            "algorithm": { "const": "Ed25519" },
+            "key_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{128}$"
+            }
+          }
+        }
+      }
+    },
+    "status": {
+      "enum": ["OBSERVED", "VERIFIED", "ANALYZED", "DETERMINED"]
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

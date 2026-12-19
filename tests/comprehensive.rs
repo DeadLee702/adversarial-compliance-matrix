@@ -47,12 +47,12 @@ fn write_incident(path: &PathBuf, code: u16, payload: &[u8]) {
 }
 
 fn run_evk_verify(cwd: &PathBuf, file_arg: &str, cert: bool) -> (bool, String, String) {
-    let mut cmd = Command::new(cargo_bin("evk"));
+    let mut cmd = Command::new(cargo_bin("acm"));
     cmd.current_dir(cwd).arg("verify").arg(file_arg);
     if cert {
         cmd.arg("--cert");
     }
-    let output = cmd.output().expect("failed to execute evk");
+    let output = cmd.output().expect("failed to execute acm");
     (
         output.status.success(),
         String::from_utf8_lossy(&output.stdout).to_string(),
@@ -158,7 +158,7 @@ fn test_all_malicious_incidents_via_gen_fixtures_and_evk() {
         if is_critical_or_high {
             assert!(
                 !ok,
-                "evk verify should exit non-zero for 0x{:04X} ({})",
+                "acm verify should exit non-zero for 0x{:04X} ({})",
                 case.code, case.hex
             );
         }
@@ -340,7 +340,7 @@ fn test_exit_code_zero_for_clean() {
     let path = tmp.join("clean.evkp");
     write_incident(&path, 0x0000, b"clean");
 
-    let output = Command::new(cargo_bin("evk"))
+    let output = Command::new(cargo_bin("acm"))
         .current_dir(&tmp.path)
         .arg("verify")
         .arg(path.to_str().unwrap())
@@ -355,7 +355,7 @@ fn test_exit_code_one_for_malicious() {
     let path = tmp.join("malicious.evkp");
     write_incident(&path, 0x0F2E, b"malicious");
 
-    let output = Command::new(cargo_bin("evk"))
+    let output = Command::new(cargo_bin("acm"))
         .current_dir(&tmp.path)
         .arg("verify")
         .arg(path.to_str().unwrap())
@@ -371,7 +371,7 @@ fn test_exit_code_one_for_malicious() {
 #[test]
 fn test_exit_code_two_for_missing_file() {
     let tmp = TempDir::new("exit_missing");
-    let output = Command::new(cargo_bin("evk"))
+    let output = Command::new(cargo_bin("acm"))
         .current_dir(&tmp.path)
         .arg("verify")
         .arg("/nonexistent/path.evkp")
@@ -385,7 +385,7 @@ fn test_exit_code_two_for_missing_file() {
 #[test]
 fn test_no_args_exits_nonzero() {
     let tmp = TempDir::new("no_args");
-    let output = Command::new(cargo_bin("evk"))
+    let output = Command::new(cargo_bin("acm"))
         .current_dir(&tmp.path)
         .output()
         .unwrap();
@@ -397,7 +397,7 @@ fn test_no_args_exits_nonzero() {
 #[test]
 fn test_unknown_command_exits_nonzero() {
     let tmp = TempDir::new("bad_cmd");
-    let output = Command::new(cargo_bin("evk"))
+    let output = Command::new(cargo_bin("acm"))
         .current_dir(&tmp.path)
         .arg("invalid_command")
         .arg("some_file")
@@ -411,7 +411,7 @@ fn test_unknown_command_exits_nonzero() {
 #[test]
 fn test_verify_without_path_exits_nonzero() {
     let tmp = TempDir::new("no_path");
-    let output = Command::new(cargo_bin("evk"))
+    let output = Command::new(cargo_bin("acm"))
         .current_dir(&tmp.path)
         .arg("verify")
         .output()
@@ -530,24 +530,24 @@ fn test_cert_flag_does_not_change_exit_code() {
     let mal = tmp.join("mal.evkp");
     write_incident(&mal, 0x0F2E, b"malicious");
 
-    let clean_no_cert = Command::new(cargo_bin("evk"))
+    let clean_no_cert = Command::new(cargo_bin("acm"))
         .current_dir(&tmp.path)
         .args(["verify", clean.to_str().unwrap()])
         .output()
         .unwrap();
-    let clean_cert = Command::new(cargo_bin("evk"))
+    let clean_cert = Command::new(cargo_bin("acm"))
         .current_dir(&tmp.path)
         .args(["verify", clean.to_str().unwrap(), "--cert"])
         .output()
         .unwrap();
     assert_eq!(clean_no_cert.status.code(), clean_cert.status.code());
 
-    let mal_no_cert = Command::new(cargo_bin("evk"))
+    let mal_no_cert = Command::new(cargo_bin("acm"))
         .current_dir(&tmp.path)
         .args(["verify", mal.to_str().unwrap()])
         .output()
         .unwrap();
-    let mal_cert = Command::new(cargo_bin("evk"))
+    let mal_cert = Command::new(cargo_bin("acm"))
         .current_dir(&tmp.path)
         .args(["verify", mal.to_str().unwrap(), "--cert"])
         .output()
