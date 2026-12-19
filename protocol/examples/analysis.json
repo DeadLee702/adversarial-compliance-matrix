@@ -1,0 +1,23 @@
+{
+  "protocol": "Z3-Esperanto",
+  "version": 1,
+  "message_id": "msg-demo-001",
+  "event_id": "evt-demo-001",
+  "origin": "Gemini-Box",
+  "occurred_at": "2026-12-19T16:00:00Z",
+  "context": {
+    "evidence_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "workload_id": null
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": null
+  },
+  "status": "ANALYZED",
+  "payload": {
+    "status_code": "0x0000",
+    "severity": "LOW",
+    "recommended_action": "allow"
+  }
+}

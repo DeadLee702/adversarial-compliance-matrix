@@ -63,12 +63,12 @@ fn test_adversarial_compliance_matrix() {
 
     // Test all malicious incidents
     for test_case in test_cases {
-        let output = Command::new("./target/release/evk")
+        let output = Command::new("./target/release/acm")
             .arg("verify")
             .arg(test_case.filename)
             .arg("--cert")
             .output()
-            .expect("Failed to execute evk command");
+            .expect("Failed to execute acm command");
 
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -97,12 +97,12 @@ fn test_adversarial_compliance_matrix() {
     }
 
     // Test clean anchor file
-    let clean_output = Command::new("./target/release/evk")
+    let clean_output = Command::new("./target/release/acm")
         .arg("verify")
         .arg("test/incident_clean.evkp")
         .arg("--cert")
         .output()
-        .expect("Failed to execute evk command for clean file");
+        .expect("Failed to execute acm command for clean file");
 
     let clean_stdout = String::from_utf8_lossy(&clean_output.stdout);
     println!("Testing clean file: stdout='{}'", clean_stdout);

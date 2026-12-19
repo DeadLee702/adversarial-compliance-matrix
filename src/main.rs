@@ -1,4 +1,5 @@
 mod cvm;
+mod esperanto;
 
 use cvm::{verify_file, Verdict};
 use std::env;
@@ -7,15 +8,43 @@ fn main() {
     let args: Vec<String> = env::args().collect();
 
     if args.len() < 2 {
-        eprintln!("Usage: evk verify <path> [--cert] [--json]");
+        eprintln!("Usage: acm verify <path> [--json] | acm validate-message <path>");
         eprintln!();
         eprintln!("Examples:");
-        eprintln!("  evk verify test/incident_clean.evkp");
-        eprintln!("  evk verify test/incident_7f3a.evkp --json");
+        eprintln!("  acm verify test/incident_clean.evkp");
+        eprintln!("  acm verify test/incident_7f3a.evkp --json");
+        eprintln!("  acm validate-message protocol/examples/analysis.json");
         std::process::exit(1);
     }
 
     let command = &args[1];
+
+    if command == "validate-message" {
+        if args.len() != 3 {
+            eprintln!("Usage: acm validate-message <message.json>");
+            std::process::exit(1);
+        }
+        let bytes = match std::fs::read(&args[2]) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                eprintln!("Error reading Esperanto message: {error}");
+                std::process::exit(2);
+            }
+        };
+        let message: serde_json::Value = match serde_json::from_slice(&bytes) {
+            Ok(message) => message,
+            Err(error) => {
+                eprintln!("Invalid Esperanto JSON: {error}");
+                std::process::exit(2);
+            }
+        };
+        if let Err(error) = esperanto::validate_message(&message) {
+            eprintln!("Invalid Esperanto message: {error}");
+            std::process::exit(2);
+        }
+        println!("VALID: Z3 Esperanto v1 message");
+        return;
+    }
 
     if command != "verify" {
         eprintln!("Unknown command: {}", command);
@@ -23,7 +52,7 @@ fn main() {
     }
 
     if args.len() < 3 {
-        eprintln!("Usage: evk verify <path> [--cert] [--json]");
+        eprintln!("Usage: acm verify <path> [--json]");
         std::process::exit(1);
     }
 

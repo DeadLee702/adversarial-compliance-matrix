@@ -9,7 +9,7 @@ serde_json = "1.0"
 chrono = "0.4"
 
 [[bin]]
-name = "evk"
+name = "acm"
 path = "src/main.rs"
 
 [[bin]]

@@ -26,13 +26,16 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build Release Binary
-        run: cargo build --release --locked --bin evk
+        run: cargo build --release --locked --bin acm
 
       - name: Build Fixture Generator
         run: cargo build --release --locked --bin gen_fixtures
 
       - name: Execute Compliance Test Suite
         run: cargo test --release --locked --verbose
+
+      - name: Validate Esperanto v1 example
+        run: cargo run --release --locked --bin acm -- validate-message protocol/examples/analysis.json
 
       - name: Check formatting
         run: cargo fmt --all --check
