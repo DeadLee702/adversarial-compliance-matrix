@@ -6,13 +6,17 @@
   "origin": "Gemini-Box",
   "occurred_at": "2026-12-19T16:00:00Z",
   "context": {
-    "evidence_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "evidence_id": "sample-evidence-001",
     "workload_id": null
   },
   "integrity": {
     "algorithm": "SHA-256",
-    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "signature": null
+    "digest": "sha256:69ad9fdaf41ec294a065dc43210d13e8aadb59f8cba8878f207f188f68dccf26",
+    "signature": {
+      "algorithm": "Ed25519",
+      "key_id": "example-gemini-box-key",
+      "value": "8b3fee78388ac97248e3c6a6784b2a669c01615f6aacb2cb8d9e2909b9c11c894d86e7cd8cde3454444fcd2e143c5545a6d98dfa2625dec7c08cbb368160890c"
+    }
   },
   "status": "ANALYZED",
   "payload": {

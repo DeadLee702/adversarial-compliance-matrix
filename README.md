@@ -7,11 +7,12 @@
 ## Current interface
 - CLI mode: `acm verify <path> [--json]` maps the first two bytes of a file to a verdict.
 - Esperanto structure check: `acm validate-message <path>` validates the v1 envelope shape only.
+- Esperanto authenticity check: `acm verify-message <message> <evidence> <origin> <key-id> <public-key-hex>` verifies the evidence digest and signature using a caller-supplied trusted key.
 - No HTTP server or importable library API is implemented in this repository yet.
 ---
 ## Current implementation status
-- The current CLI reads a two-byte status code and maps it to a verdict. It does not yet verify `.evkp` manifests or Ed25519 signatures.
-- `protocol/esperanto-v1.schema.json` defines the shared message shape. `acm validate-message` checks structure only; it does not verify the evidence digest or authenticate a signature.
+- The current compliance CLI reads a two-byte status code and maps it to a verdict; it does not yet evaluate verified Esperanto evidence.
+- `acm verify-message` checks the evidence digest and Ed25519 signature plus the expected origin and key ID. Trust-key distribution, rotation, and revocation remain external.
 - A verdict is not authorization to terminate a process. Kill Vector remains a separately approved enforcement path.
 ---
 ## Running locally (development)
@@ -43,5 +44,5 @@ cargo test --release
 - Provide versioned rule bundles for customers.
 ---
 ## Honesty notes
-- ACM currently provides deterministic status-code mapping. Production readiness requires signature verification, versioned threat rules, deployment controls, and end-to-end integration tests.
+- ACM currently provides deterministic status-code mapping and Esperanto message verification, but does not yet make compliance determinations from verified message payloads. Production readiness requires trusted-key lifecycle, versioned threat rules, deployment controls, and end-to-end integration tests.
 MIT Licensed (see LICENSE).

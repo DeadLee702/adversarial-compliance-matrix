@@ -48,7 +48,7 @@
     "integrity": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["algorithm", "digest"],
+      "required": ["algorithm", "digest", "signature"],
       "properties": {
         "algorithm": { "const": "SHA-256" },
         "digest": {
@@ -56,22 +56,17 @@
           "pattern": "^sha256:[0-9a-f]{64}$"
         },
         "signature": {
-          "oneOf": [
-            { "type": "null" },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["algorithm", "key_id", "value"],
-              "properties": {
-                "algorithm": { "const": "Ed25519" },
-                "key_id": { "type": "string", "minLength": 1 },
-                "value": {
-                  "type": "string",
-                  "pattern": "^[0-9a-f]{128}$"
-                }
-              }
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["algorithm", "key_id", "value"],
+          "properties": {
+            "algorithm": { "const": "Ed25519" },
+            "key_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{128}$"
             }
-          ]
+          }
         }
       }
     },
